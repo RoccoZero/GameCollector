@@ -22,7 +22,7 @@ public static class AppManifestWriter
     /// </summary>
     public static Result Write(AppManifest manifest, AbsolutePath outputPath)
     {
-        var values = new List<KVObject>();
+        var values = KVObject.ListCollection();
         values.AddValue("appid", manifest.AppId, AppId.DefaultValue);
         values.AddValue("Universe", (byte)manifest.Universe, -1);
         values.AddValue("name", manifest.Name, string.Empty);
@@ -46,21 +46,20 @@ public static class AppManifestWriter
 
         if (manifest.InstalledDepots.Count != 0)
         {
-            var children = new List<KVObject>();
+            var children = KVObject.ListCollection();
 
             foreach (var kv in manifest.InstalledDepots)
             {
                 var (depotId, installedDepot) = kv;
-                var objValues = new List<KVObject>();
+                var objValues = KVObject.ListCollection();
                 objValues.AddValue("manifest", installedDepot.ManifestId, ManifestId.DefaultValue);
                 objValues.AddValue("size", installedDepot.SizeOnDisk.Value, default);
                 objValues.AddValue("dlcappid", installedDepot.DLCAppId, AppId.DefaultValue);
 
-                var obj = new KVObject(depotId.ToString(), objValues);
-                children.Add(obj);
+                children.Add(depotId.ToString(), objValues);
             }
 
-            values.Add(new KVObject("InstalledDepots", children));
+            values.Add("InstalledDepots", children);
         }
 
         values.AddDictionary("InstallScripts", manifest.InstallScripts, RelativePath.Empty);
@@ -68,13 +67,11 @@ public static class AppManifestWriter
         values.AddDictionary("UserConfig", manifest.UserConfig, string.Empty);
         values.AddDictionary("MountedConfig", manifest.MountedConfig, string.Empty);
 
-        var data = new KVObject("AppState", values);
-
         try
         {
             var serializer = KVSerializer.Create(KVSerializationFormat.KeyValues1Text);
             using var stream = outputPath.Open(FileMode.Create, FileAccess.ReadWrite, FileShare.None);
-            serializer.Serialize(stream, data);
+            serializer.Serialize(stream, values, "AppState", KVSerializerOptions.DefaultOptions);
         }
         catch (Exception e)
         {

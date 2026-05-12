@@ -47,7 +47,7 @@ public static class LibraryFoldersManifestParser
                 );
             }
 
-            if (!data.Name.Equals("libraryfolders", StringComparison.Ordinal))
+            if (!string.Equals(data.Name, "libraryfolders", StringComparison.Ordinal))
             {
                 return Result.Fail(
                     new Error("Manifest file is potentially broken because the name doesn't match!")
@@ -80,7 +80,7 @@ public static class LibraryFoldersManifestParser
     private static Result<IReadOnlyList<LibraryFolder>> ParseLibraryFolders(KVObject data, IFileSystem fileSystem)
     {
         var libraryFolderResults = data.Children
-            .Select(c => ParseLibraryFolder(c, fileSystem))
+            .Select(c => ParseLibraryFolder(c.Value, fileSystem))
             .ToArray();
 
         return Result.Merge(libraryFolderResults).Bind(e => Result.Ok((IReadOnlyList<LibraryFolder>)e.ToList()));

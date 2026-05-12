@@ -23,46 +23,43 @@ public static class LocalUserConfigWriter
     /// </summary>
     public static Result Write(LocalUserConfig config, AbsolutePath outputPath)
     {
-        var values = new List<KVObject>();
+        var values = KVObject.ListCollection();
 
         var appDataObjects = config.LocalAppData.Select(x =>
         {
             var (appId, data) = x;
 
-            var innerValues = new List<KVObject>();
+            var innerValues = KVObject.ListCollection();
             innerValues.AddValue("LastPlayed", data.LastPlayed.ToUnixTimeSeconds(), default);
             innerValues.AddValue("Playtime", (int)data.Playtime.TotalMinutes, default);
             innerValues.AddValue("LaunchOptions", data.LaunchOptions, string.Empty);
 
-            return new KVObject(appId.Value.ToString(CultureInfo.InvariantCulture), innerValues);
+            return new KeyValuePair<string, KVObject>(appId.Value.ToString(CultureInfo.InvariantCulture), innerValues);
         });
 
-        values.Add(new KVObject("Software", new[]
-        {
-            new KVObject("Valve", new []
-            {
-                new KVObject("Steam", new []
-                {
-                    new KVObject("apps", appDataObjects),
-                }),
-            }),
-        }));
+        var apps = KVObject.ListCollection(appDataObjects);
+        var steam = KVObject.ListCollection();
+        steam.Add("apps", apps);
 
-        var systemObjects = new List<KVObject>();
+        var valve = KVObject.ListCollection();
+        valve.Add("Steam", steam);
+
+        var software = KVObject.ListCollection();
+        software.Add("Valve", valve);
+        values.Add("Software", software);
+
+        var systemObjects = KVObject.ListCollection();
         systemObjects.AddValue("InGameOverlayScreenshotSaveUncompressedPath", config.InGameOverlayScreenshotSaveUncompressedPath?.ToString() ?? string.Empty, string.Empty);
 
-        values.Add(new KVObject("WebStorage", new[]
-        {
-            new KVObject("system", systemObjects),
-        }));
-
-        var data = new KVObject("UserLocalConfigStore", values);
+        var webStorage = KVObject.ListCollection();
+        webStorage.Add("system", systemObjects);
+        values.Add("WebStorage", webStorage);
 
         try
         {
             var serializer = KVSerializer.Create(KVSerializationFormat.KeyValues1Text);
             using var stream = outputPath.Open(FileMode.Create, FileAccess.ReadWrite, FileShare.None);
-            serializer.Serialize(stream, data);
+            serializer.Serialize(stream, values, "UserLocalConfigStore", KVSerializerOptions.DefaultOptions);
         }
         catch (Exception e)
         {

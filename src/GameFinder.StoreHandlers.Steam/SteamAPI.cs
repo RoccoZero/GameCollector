@@ -148,7 +148,7 @@ public partial class SteamHandler : AHandler<SteamGame, Models.ValueTypes.AppId>
         List<(ulong, uint, bool)> userList = new();
         try
         {
-            KVValue autoUser = "";
+            KVObject autoUser = "";
 
             if (!SteamLocationFinder.TryFindSteam(_fileSystem, _registry, _logger, out var steamPathResult))
             {
@@ -188,7 +188,7 @@ public partial class SteamHandler : AHandler<SteamGame, Models.ValueTypes.AppId>
                 var data = kv.Deserialize(stream, KvSerializerOptions);
 
                 if (data is null) return null;
-                if (!data.Name.Equals("SteamAppData", StringComparison.OrdinalIgnoreCase)) return null;
+                if (!string.Equals(data.Name, "SteamAppData", StringComparison.OrdinalIgnoreCase)) return null;
 
                 autoUser = data["AutoLoginUser"];
             }
@@ -199,12 +199,12 @@ public partial class SteamHandler : AHandler<SteamGame, Models.ValueTypes.AppId>
                 var data = kv.Deserialize(stream, KvSerializerOptions);
 
                 if (data is null) return null;
-                if (!data.Name.Equals("users", StringComparison.OrdinalIgnoreCase)) return null;
+                if (!string.Equals(data.Name, "users", StringComparison.OrdinalIgnoreCase)) return null;
 
-                var users = data.Children.ToList();
+                var users = data.Root.Children.ToList();
                 foreach (var user in users)
                 {
-                    if (!ulong.TryParse(user.Name, out var id))
+                    if (!ulong.TryParse(user.Key, out var id))
                         continue;
 
                     var auto = false;

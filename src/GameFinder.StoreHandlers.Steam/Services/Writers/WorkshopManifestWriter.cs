@@ -22,7 +22,7 @@ public class WorkshopManifestWriter
     /// </summary>
     public static Result Write(WorkshopManifest manifest, AbsolutePath outputPath)
     {
-        var values = new List<KVObject>();
+        var values = KVObject.ListCollection();
         values.AddValue("appid", manifest.AppId, AppId.DefaultValue);
         values.AddValue("SizeOnDisk", manifest.SizeOnDisk.Value, default);
         values.AddValue("NeedsUpdate", manifest.NeedsUpdate ? "1" : "0", string.Empty);
@@ -32,39 +32,37 @@ public class WorkshopManifestWriter
 
         if (manifest.InstalledWorkshopItems.Count != 0)
         {
-            var workshopItemsInstalledChildren = new List<KVObject>();
-            var workshopItemDetailsChildren = new List<KVObject>();
+            var workshopItemsInstalledChildren = KVObject.ListCollection();
+            var workshopItemDetailsChildren = KVObject.ListCollection();
 
             foreach (var kv in manifest.InstalledWorkshopItems)
             {
                 var (workshopItemId, workshopItemDetails) = kv;
 
-                var workshopItemInstalledValues = new List<KVObject>();
+                var workshopItemInstalledValues = KVObject.ListCollection();
                 workshopItemInstalledValues.AddValue("size", workshopItemDetails.SizeOnDisk.Value, default);
                 workshopItemInstalledValues.AddValue("timeupdated", workshopItemDetails.LastUpdated.ToUnixTimeSeconds(), default);
                 workshopItemInstalledValues.AddValue("manifest", workshopItemDetails.ManifestId, WorkshopManifestId.DefaultValue);
 
-                var workshopItemDetailsValues = new List<KVObject>();
+                var workshopItemDetailsValues = KVObject.ListCollection();
                 workshopItemDetailsValues.AddValue("manifest", workshopItemDetails.ManifestId, WorkshopManifestId.DefaultValue);
                 workshopItemDetailsValues.AddValue("timeupdated", workshopItemDetails.LastUpdated.ToUnixTimeSeconds(), default);
                 workshopItemDetailsValues.AddValue("timetouched", workshopItemDetails.LastTouched.ToUnixTimeSeconds(), default);
                 workshopItemDetailsValues.AddValue("subscribedby", workshopItemDetails.SubscribedBy.AccountId, default);
 
-                workshopItemsInstalledChildren.Add(new KVObject(workshopItemId.ToString(), workshopItemInstalledValues));
-                workshopItemDetailsChildren.Add(new KVObject(workshopItemId.ToString(), workshopItemDetailsValues));
+                workshopItemsInstalledChildren.Add(workshopItemId.ToString(), workshopItemInstalledValues);
+                workshopItemDetailsChildren.Add(workshopItemId.ToString(), workshopItemDetailsValues);
             }
 
-            values.Add(new KVObject("WorkshopItemsInstalled", workshopItemsInstalledChildren));
-            values.Add(new KVObject("WorkshopItemDetails", workshopItemDetailsChildren));
+            values.Add("WorkshopItemsInstalled", workshopItemsInstalledChildren);
+            values.Add("WorkshopItemDetails", workshopItemDetailsChildren);
         }
-
-        var data = new KVObject("AppWorkshop", values);
 
         try
         {
             var serializer = KVSerializer.Create(KVSerializationFormat.KeyValues1Text);
             using var stream = outputPath.Open(FileMode.Create, FileAccess.ReadWrite, FileShare.None);
-            serializer.Serialize(stream, data);
+            serializer.Serialize(stream, values, "AppWorkshop", KVSerializerOptions.DefaultOptions);
         }
         catch (Exception e)
         {

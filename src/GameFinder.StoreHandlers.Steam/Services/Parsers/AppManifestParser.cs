@@ -56,7 +56,7 @@ public static class AppManifestParser
                 );
             }
 
-            if (!appState.Name.Equals("AppState", StringComparison.Ordinal))
+            if (!string.Equals(appState.Name, "AppState", StringComparison.Ordinal))
             {
                 return Result.Fail(
                     new Error("Manifest file is potentially broken because the name doesn't match!")
@@ -242,21 +242,21 @@ public static class AppManifestParser
         );
     }
 
-    private static Result<InstalledDepot> ParseInstalledDepot(KVObject depotObject)
+    private static Result<InstalledDepot> ParseInstalledDepot(KeyValuePair<string, KVObject> depotObject)
     {
-        if (!uint.TryParse(depotObject.Name, NumberFormatInfo.InvariantInfo, out var rawDepotId))
+        if (!uint.TryParse(depotObject.Key, NumberFormatInfo.InvariantInfo, out var rawDepotId))
         {
             return Result.Fail(
                 new Error("Unable to parse Depot name as a 32-bit unsigned integer!")
-                    .WithMetadata("OriginalName", depotObject.Name)
+                    .WithMetadata("OriginalName", depotObject.Key)
             );
         }
 
         var depotId = DepotId.From(rawDepotId);
 
-        var manifestIdResult = ParseRequiredChildObject(depotObject, "manifest", ParseManifestId);
-        var sizeOnDiskResult = ParseRequiredChildObject(depotObject, "size", ParseSize);
-        var dlcAppIdResult = ParseOptionalChildObject(depotObject, "dlcappid", ParseAppId, AppId.DefaultValue);
+        var manifestIdResult = ParseRequiredChildObject(depotObject.Value, "manifest", ParseManifestId);
+        var sizeOnDiskResult = ParseRequiredChildObject(depotObject.Value, "size", ParseSize);
+        var dlcAppIdResult = ParseOptionalChildObject(depotObject.Value, "dlcappid", ParseAppId, AppId.DefaultValue);
 
         var mergedResults = Result.Merge(
             manifestIdResult,

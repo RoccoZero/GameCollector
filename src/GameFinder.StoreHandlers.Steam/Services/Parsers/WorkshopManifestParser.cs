@@ -47,7 +47,7 @@ public static class WorkshopManifestParser
                 );
             }
 
-            if (!appWorkshop.Name.Equals("AppWorkshop", StringComparison.Ordinal))
+            if (!string.Equals(appWorkshop.Name, "AppWorkshop", StringComparison.Ordinal))
             {
                 return Result.Fail(
                     new Error("Manifest file is potentially broken because the name doesn't match!")
@@ -139,21 +139,21 @@ public static class WorkshopManifestParser
         );
     }
 
-    private static Result<WorkshopItemDetails> ParseInstalledWorkshopItem(KVObject installedWorkshopItemObject)
+    private static Result<WorkshopItemDetails> ParseInstalledWorkshopItem(KeyValuePair<string, KVObject> installedWorkshopItemObject)
     {
-        if (!ulong.TryParse(installedWorkshopItemObject.Name, NumberFormatInfo.InvariantInfo, out var rawWorkshopItemId))
+        if (!ulong.TryParse(installedWorkshopItemObject.Key, NumberFormatInfo.InvariantInfo, out var rawWorkshopItemId))
         {
             return Result.Fail(
                 new Error("Unable to parse WorkshopItem name as a 64-bit unsigned integer!")
-                    .WithMetadata("OriginalName", installedWorkshopItemObject.Name)
+                    .WithMetadata("OriginalName", installedWorkshopItemObject.Key)
             );
         }
 
         var workshopItemId = WorkshopItemId.From(rawWorkshopItemId);
 
-        var sizeOnDiskResult = ParseRequiredChildObject(installedWorkshopItemObject, "size", ParseSize);
-        var lastUpdatedResult = ParseOptionalChildObject(installedWorkshopItemObject, "timeupdated", ParseDateTimeOffset, DateTimeOffset.UnixEpoch);
-        var manifestResult = ParseRequiredChildObject(installedWorkshopItemObject, "manifest", ParseWorkshopManifestId);
+        var sizeOnDiskResult = ParseRequiredChildObject(installedWorkshopItemObject.Value, "size", ParseSize);
+        var lastUpdatedResult = ParseOptionalChildObject(installedWorkshopItemObject.Value, "timeupdated", ParseDateTimeOffset, DateTimeOffset.UnixEpoch);
+        var manifestResult = ParseRequiredChildObject(installedWorkshopItemObject.Value, "manifest", ParseWorkshopManifestId);
 
         var mergedResults = Result.Merge(
             sizeOnDiskResult,
@@ -175,23 +175,23 @@ public static class WorkshopManifestParser
     }
 
     private static Result<WorkshopItemDetails> ParseWorkshopItemDetails(
-        KVObject workshopItemDetailObject,
+        KeyValuePair<string, KVObject> workshopItemDetailObject,
         IEnumerable<WorkshopItemDetails> installedWorkshopItems)
     {
-        if (!ulong.TryParse(workshopItemDetailObject.Name, NumberFormatInfo.InvariantInfo, out var rawWorkshopItemId))
+        if (!ulong.TryParse(workshopItemDetailObject.Key, NumberFormatInfo.InvariantInfo, out var rawWorkshopItemId))
         {
             return Result.Fail(
                 new Error("Unable to parse WorkshopItem name as a 64-bit unsigned integer!")
-                    .WithMetadata("OriginalName", workshopItemDetailObject.Name)
+                    .WithMetadata("OriginalName", workshopItemDetailObject.Key)
             );
         }
 
         var workshopItemId = WorkshopItemId.From(rawWorkshopItemId);
 
-        var manifestResult = ParseRequiredChildObject(workshopItemDetailObject, "manifest", ParseWorkshopManifestId);
-        var lastUpdatedResult = ParseOptionalChildObject(workshopItemDetailObject, "timeupdated", ParseDateTimeOffset, DateTimeOffset.UnixEpoch);
-        var lastTouchedResult = ParseOptionalChildObject(workshopItemDetailObject, "timetouched", ParseDateTimeOffset, DateTimeOffset.UnixEpoch);
-        var subscribedByResult = ParseOptionalChildObject(workshopItemDetailObject, "subscribedby", ParseUInt32, default).Map(x => SteamId.FromAccountId(x));
+        var manifestResult = ParseRequiredChildObject(workshopItemDetailObject.Value, "manifest", ParseWorkshopManifestId);
+        var lastUpdatedResult = ParseOptionalChildObject(workshopItemDetailObject.Value, "timeupdated", ParseDateTimeOffset, DateTimeOffset.UnixEpoch);
+        var lastTouchedResult = ParseOptionalChildObject(workshopItemDetailObject.Value, "timetouched", ParseDateTimeOffset, DateTimeOffset.UnixEpoch);
+        var subscribedByResult = ParseOptionalChildObject(workshopItemDetailObject.Value, "subscribedby", ParseUInt32, default).Map(x => SteamId.FromAccountId(x));
 
         var mergedResults = Result.Merge(
             manifestResult,

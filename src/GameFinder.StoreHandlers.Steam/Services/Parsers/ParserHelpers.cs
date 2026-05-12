@@ -22,7 +22,7 @@ internal static class ParserHelpers
         KVObject parentObject,
         string dictionaryObjectName,
         Func<string, TKey> keyParser,
-        Func<KVValue, TValue> valueParser,
+        Func<KVObject, TValue> valueParser,
         IEqualityComparer<TKey>? equalityComparer = null)
         where TKey : notnull
     {
@@ -35,9 +35,9 @@ internal static class ParserHelpers
         }
 
         var dictionaryValueResults = dictionaryObject.Children
-            .Select<KVObject, Result<KeyValuePair<TKey, TValue>>>(childObject =>
+            .Select<KeyValuePair<string, KVObject>, Result<KeyValuePair<TKey, TValue>>>(childObject =>
             {
-                var keyResult = Result.Try(() => keyParser(childObject.Name));
+                var keyResult = Result.Try(() => keyParser(childObject.Key));
                 var valueResult = ParseValue(childObject.Value, valueParser);
 
                 var mergedResult = Result.Merge(
@@ -56,7 +56,7 @@ internal static class ParserHelpers
         );
     }
 
-    private static Result<T> ParseValue<T>(KVValue value, Func<KVValue, T> parser)
+    private static Result<T> ParseValue<T>(KVObject value, Func<KVObject, T> parser)
     {
         return Result.Try(
             () => parser(value),
@@ -67,13 +67,12 @@ internal static class ParserHelpers
     internal static Result<T> ParseChildObjectValue<T>(
         KVObject childObject,
         KVObject parentObject,
-        Func<KVValue, T> parser)
+        Func<KVObject, T> parser)
     {
         return Result.Try(
-            () => parser(childObject.Value),
+            () => parser(childObject),
             ex => new ExceptionalError("Unable to parse value of child object!", ex)
-                .WithMetadata("ChildObjectName", childObject.Name)
-                .WithMetadata("ParentObjectName", parentObject.Name)
+                .WithMetadata("ParentObject", parentObject.ToString())
         );
     }
 
@@ -83,20 +82,20 @@ internal static class ParserHelpers
 
         var childObject = parentObject
             .Children
-            .FirstOrDefault(child => child.Name.Equals(childObjectName, StringComparison.OrdinalIgnoreCase));
+            .FirstOrDefault(child => child.Key.Equals(childObjectName, StringComparison.OrdinalIgnoreCase));
 
-        if (childObject is null && Debugger.IsLogging())
+        if (childObject.Key is null && Debugger.IsLogging())
         {
-            Debugger.Log(0, Debugger.DefaultCategory, $"Optional child object {childObjectName} was not found in {parentObject.Name}");
+            Debugger.Log(0, Debugger.DefaultCategory, $"Optional child object {childObjectName} was not found.");
         }
 
-        return childObject;
+        return childObject.Key is null ? null : childObject.Value;
     }
 
     internal static Result<T> ParseOptionalChildObject<T>(
         KVObject parentObject,
         string childObjectName,
-        Func<KVValue, T> parser,
+        Func<KVObject, T> parser,
         T defaultValue)
     {
         var childObject = FindOptionalChildObject(parentObject, childObjectName);
@@ -114,7 +113,7 @@ internal static class ParserHelpers
             return Result.Fail(
                 new Error("Unable to find required child object by name in parent!")
                     .WithMetadata("ChildObjectName", childObjectName)
-                    .WithMetadata("ParentObjectName", parentObject.Name)
+                    .WithMetadata("ParentObject", parentObject.ToString())
             );
         }
 
@@ -124,7 +123,7 @@ internal static class ParserHelpers
     internal static Result<T> ParseRequiredChildObject<T>(
         KVObject parentObject,
         string childObjectName,
-        Func<KVValue, T> parser)
+        Func<KVObject, T> parser)
     {
         var childObjectResult = FindRequiredChildObject(parentObject, childObjectName);
         return childObjectResult.Bind(childObject => ParseChildObjectValue(childObject, parentObject, parser));
@@ -135,9 +134,9 @@ internal static class ParserHelpers
     #region Type Parser
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static byte ParseByte(KVValue value) => byte.Parse(ParseString(value), CultureInfo.InvariantCulture);
+    internal static byte ParseByte(KVObject value) => byte.Parse(ParseString(value), CultureInfo.InvariantCulture);
 
-    internal static bool ParseBool(KVValue value)
+    internal static bool ParseBool(KVObject value)
     {
         var s = ParseString(value);
         if (string.Equals(s, "0", StringComparison.Ordinal)) return false;
@@ -146,43 +145,43 @@ internal static class ParserHelpers
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static uint ParseUInt32(KVValue value) => uint.Parse(ParseString(value), CultureInfo.InvariantCulture);
+    internal static uint ParseUInt32(KVObject value) => uint.Parse(ParseString(value), CultureInfo.InvariantCulture);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static ulong ParseUInt64(KVValue value) => ulong.Parse(ParseString(value), CultureInfo.InvariantCulture);
+    internal static ulong ParseUInt64(KVObject value) => ulong.Parse(ParseString(value), CultureInfo.InvariantCulture);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static string ParseString(KVValue value) => value.ToString(CultureInfo.InvariantCulture);
+    internal static string ParseString(KVObject value) => value.ToString(CultureInfo.InvariantCulture);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static DateTimeOffset ParseDateTimeOffset(KVValue value) => DateTimeOffset.FromUnixTimeSeconds(ParseUInt32(value));
+    internal static DateTimeOffset ParseDateTimeOffset(KVObject value) => DateTimeOffset.FromUnixTimeSeconds(ParseUInt32(value));
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static SteamId ParseSteamId(KVValue value) => SteamId.From(ParseUInt64(value));
+    internal static SteamId ParseSteamId(KVObject value) => SteamId.From(ParseUInt64(value));
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static AppId ParseAppId(KVValue value) => AppId.From(ParseUInt32(value));
+    internal static AppId ParseAppId(KVObject value) => AppId.From(ParseUInt32(value));
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static BuildId ParseBuildId(KVValue value) => BuildId.From(ParseUInt32(value));
+    internal static BuildId ParseBuildId(KVObject value) => BuildId.From(ParseUInt32(value));
 
     // [MethodImpl(MethodImplOptions.AggressiveInlining)]
     // internal static DepotId ParseDepotId(KVValue value) => DepotId.From(ParseUInt32(value));
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static ManifestId ParseManifestId(KVValue value) => ManifestId.From(ParseUInt64(value));
+    internal static ManifestId ParseManifestId(KVObject value) => ManifestId.From(ParseUInt64(value));
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static WorkshopManifestId ParseWorkshopManifestId(KVValue value) => WorkshopManifestId.From(ParseUInt64(value));
+    internal static WorkshopManifestId ParseWorkshopManifestId(KVObject value) => WorkshopManifestId.From(ParseUInt64(value));
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static Size ParseSize(KVValue value) => Size.From(ParseUInt64(value));
+    internal static Size ParseSize(KVObject value) => Size.From(ParseUInt64(value));
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static RelativePath ParseRelativePath(KVValue value) => ParseString(value);
+    internal static RelativePath ParseRelativePath(KVObject value) => ParseString(value);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static AbsolutePath ParseAbsolutePath(KVValue value, IFileSystem fileSystem) => fileSystem.FromUnsanitizedFullPath(ParseString(value));
+    internal static AbsolutePath ParseAbsolutePath(KVObject value, IFileSystem fileSystem) => fileSystem.FromUnsanitizedFullPath(ParseString(value));
 
     #endregion
 }

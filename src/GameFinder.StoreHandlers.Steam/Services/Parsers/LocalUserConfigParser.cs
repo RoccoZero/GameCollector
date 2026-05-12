@@ -49,7 +49,7 @@ public static class LocalUserConfigParser
                 );
             }
 
-            if (!localConfigStore.Name.Equals("UserLocalConfigStore", StringComparison.Ordinal))
+            if (!string.Equals(localConfigStore.Name, "UserLocalConfigStore", StringComparison.Ordinal))
             {
                 return Result.Fail(
                     new Error("Config file is potentially broken because the name doesn't match!")
@@ -125,21 +125,21 @@ public static class LocalUserConfigParser
         );
     }
 
-    private static Result<LocalAppData> ParseSingleLocalAppData(KVObject appObject)
+    private static Result<LocalAppData> ParseSingleLocalAppData(KeyValuePair<string, KVObject> appObject)
     {
-        if (!uint.TryParse(appObject.Name, NumberFormatInfo.InvariantInfo, out var rawAppId))
+        if (!uint.TryParse(appObject.Key, NumberFormatInfo.InvariantInfo, out var rawAppId))
         {
             return Result.Fail(
                 new Error("Unable to parse AppId as a 32-bit unsigned integer!")
-                    .WithMetadata("OriginalName", appObject.Name)
+                    .WithMetadata("OriginalName", appObject.Key)
             );
         }
 
         var appId = AppId.From(rawAppId);
 
-        var lastPlayedResult = ParseOptionalChildObject(appObject, "LastPlayed", ParseDateTimeOffset, DateTimeOffset.UnixEpoch);
-        var playtimeResult = ParseOptionalChildObject(appObject, "Playtime", ParseUInt32, default).Map(x => TimeSpan.FromMinutes(x));
-        var launchOptionsResult = ParseOptionalChildObject(appObject, "LaunchOptions", ParseString, string.Empty);
+        var lastPlayedResult = ParseOptionalChildObject(appObject.Value, "LastPlayed", ParseDateTimeOffset, DateTimeOffset.UnixEpoch);
+        var playtimeResult = ParseOptionalChildObject(appObject.Value, "Playtime", ParseUInt32, default).Map(x => TimeSpan.FromMinutes(x));
+        var launchOptionsResult = ParseOptionalChildObject(appObject.Value, "LaunchOptions", ParseString, string.Empty);
 
         var mergedResults = Result.Merge(
             lastPlayedResult,

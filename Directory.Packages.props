@@ -13,7 +13,7 @@
     <PackageVersion Include="SHA3.Net" Version="2.0.0" />
     <PackageVersion Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.2" />
     <PackageVersion Include="System.Management" Version="10.0.7" />
-    <PackageVersion Include="ValveKeyValue" Version="0.13.1.398" />
+    <PackageVersion Include="ValveKeyValue" Version="0.70.0.499" />
     <PackageVersion Include="TransparentValueObjects" Version="1.1.0" />
     <PackageVersion Include="TransparentValueObjects.Abstractions" Version="1.1.0" />
   </ItemGroup>

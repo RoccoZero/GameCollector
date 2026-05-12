@@ -24,12 +24,12 @@ public static class LibraryFoldersManifestWriter
     /// </summary>
     public static Result Write(LibraryFoldersManifest manifest, AbsolutePath outputPath)
     {
-        var values = new List<KVObject>();
+        var values = KVObject.ListCollection();
 
         for (var i = 0; i < manifest.Count; i++)
         {
             var libraryFolder = manifest[i];
-            var children = new List<KVObject>();
+            var children = KVObject.ListCollection();
             children.AddValue("path", libraryFolder.Path.ToString(), string.Empty);
             children.AddValue("label", libraryFolder.Label, string.Empty);
             children.AddValue("totalsize", libraryFolder.TotalDiskSize.Value, default);
@@ -39,16 +39,14 @@ public static class LibraryFoldersManifestWriter
                 default
             );
 
-            values.Add(new KVObject($"{i.ToString(CultureInfo.InvariantCulture)}", children));
+            values.Add(i.ToString(CultureInfo.InvariantCulture), children);
         }
-
-        var data = new KVObject("libraryfolders", values);
 
         try
         {
             var serializer = KVSerializer.Create(KVSerializationFormat.KeyValues1Text);
             using var stream = outputPath.Open(FileMode.Create, FileAccess.ReadWrite, FileShare.None);
-            serializer.Serialize(stream, data);
+            serializer.Serialize(stream, values, "libraryfolders", KVSerializerOptions.DefaultOptions);
         }
         catch (Exception e)
         {
