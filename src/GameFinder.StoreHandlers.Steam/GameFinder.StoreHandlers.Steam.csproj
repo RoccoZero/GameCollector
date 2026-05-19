@@ -3,6 +3,7 @@
         <Description>Library for finding games owned and installed with Steam.</Description>
         <PackageTags>valve steam games</PackageTags>
         <AssemblyName>GameCollector.StoreHandlers.Steam</AssemblyName>
+        <PackageId>RoccoZero.GameCollector.StoreHandlers.Steam</PackageId>
     </PropertyGroup>
 
     <ItemGroup>

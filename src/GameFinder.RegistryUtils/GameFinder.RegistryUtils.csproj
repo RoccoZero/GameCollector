@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
         <AssemblyName>GameCollector.RegistryUtils</AssemblyName>
+        <PackageId>RoccoZero.GameCollector.RegistryUtils</PackageId>
     </PropertyGroup>
 
     <ItemGroup>

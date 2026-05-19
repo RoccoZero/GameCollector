@@ -3,6 +3,7 @@
         <Description>Library for finding Wine prefixes.</Description>
         <PackageTags>wine games linux</PackageTags>
         <AssemblyName>GameCollector.Wine</AssemblyName>
+        <PackageId>RoccoZero.GameCollector.Wine</PackageId>
     </PropertyGroup>
 
     <ItemGroup>

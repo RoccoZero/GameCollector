@@ -3,13 +3,13 @@
 
     <PropertyGroup>
         <PackageVersion>4.9.0.1</PackageVersion>
-        <Authors>Nutzzz, erri120</Authors>
+        <Authors>Nutzzz, erri120, RoccoZero</Authors>
 
         <PackageReadmeFile>docs\README.md</PackageReadmeFile>
         <PackageLicenseExpression>GPL-3.0-only</PackageLicenseExpression>
 
-        <PackageProjectUrl>https://github.com/Nutzzz/GameCollector</PackageProjectUrl>
-        <RepositoryUrl>https://github.com/Nutzzz/GameCollector.git</RepositoryUrl>
+        <PackageProjectUrl>https://github.com/RoccoZero/GameCollector</PackageProjectUrl>
+        <RepositoryUrl>https://github.com/RoccoZero/GameCollector.git</RepositoryUrl>
         <RepositoryType>git</RepositoryType>
 
         <!-- https://learn.microsoft.com/en-us/dotnet/core/project-sdk/msbuild-props#packrelease -->
